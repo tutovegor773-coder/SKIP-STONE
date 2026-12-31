@@ -8,7 +8,7 @@ on:
       host:
         description: Xcode host (the device target is always arm64)
         type: choice
-        default: macos-26-intel
+        default: macos-15-intel
         options:
           - macos-26-intel
           - macos-26
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: ${{ inputs.host || 'macos-26-intel' }}
+    runs-on: ${{ inputs.host || 'macos-15-intel' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7

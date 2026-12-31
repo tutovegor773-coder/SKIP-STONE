@@ -1,0 +1,59 @@
+name: iOS device build
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          python3 -m pip install 'scons==4.9.1'
+      - name: Fetch the arm64 editor and iOS export template
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl -fL --retry 4 -o editor.zip "$base/Godot_v4.8-stable_macos.arm64.zip"
+          echo '3df1db4f3b3ecfaf9d759166e3129881a3cf88e3c2ad9190cbd6d7831c42826aa13aa468e71d83c27368c6fabd0f5689b6902ce3ce350e60a04ac081ae8991b5  editor.zip' | shasum -a 512 -c -
+          ditto -x -k editor.zip "$RUNNER_TEMP/editor"
+          editor=$(find "$RUNNER_TEMP/editor" -type f -path '*/Contents/MacOS/Godot' -print)
+          test -x "$editor"
+          echo "GODOT=$editor" >> "$GITHUB_ENV"
+          curl -fL --retry 4 -o templates.tpz "$base/Godot_v4.8-stable_export_templates.tpz"
+          echo '1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  templates.tpz' | shasum -a 512 -c -
+          templates="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
+          mkdir -p "$templates"
+          unzip -qj templates.tpz templates/ios.zip -d "$templates"
+          test -s "$templates/ios.zip"
+      - name: Compile Core Haptics for release and debug templates
+        run: bash tools/ios_compile.sh
+      - name: Export to Xcode, compile and inspect unsigned app
+        id: build
+        run: bash tools/ios_build.sh
+      - name: Upload unsigned arm64 application
+        uses: actions/upload-artifact@v7
+        with:
+          name: SkipStone-iOS-unsigned-${{ github.run_number }}
+          path: |
+            ${{ steps.build.outputs.directory }}/SkipStone-unsigned.zip
+            ${{ steps.build.outputs.directory }}/linked-libraries.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

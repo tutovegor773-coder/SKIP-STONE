@@ -1,0 +1,8 @@
+[config]
+name="SkipHaptics"
+binary="SkipHaptics.a"
+initialization="initialize_skip_haptics"
+deinitialization="deinitialize_skip_haptics"
+
+[dependencies]
+system=["CoreHaptics.framework", "UIKit.framework", "Foundation.framework"]

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/tuning.gd" id="1_bal"]
+
+[resource]
+script = ExtResource("1_bal")
+slowest = 9.5
+fastest = 32.5
+lift = 4.0
+spread = 0.129
+gravity = 9.81
+drag = 0.021
+min_spin = 22.0
+max_spin = 67.0
+perfect_seconds = 0.068
+good_seconds = 0.16
+late_seconds = 0.084
+coast = 0.753
+tapped = 0.888
+perfect = 0.951
+stopping_speed = 5.85
+min_vertical = 1.48
+skip_limit = 42
+sink_seconds = 0.54
+wave_height = PackedFloat32Array(0.025, 0.038, 0.05, 0.019, 0.032)
+water_drag = PackedFloat32Array(0, 0.006, 0.012, -0.003, 0.003)
+skip_points = 12
+good_bonus = 6
+perfect_bonus = 18
+combo_limit = 12
+starting_balance = 35
+location_prices = PackedInt32Array(0, 75, 135, 205, 290)
+stone_prices = PackedInt32Array(22, 46, 85, 145, 215)
+base_reward = 3
+meters_per_coin = 20.0
+daily_reward = 30
+streak_limit = 30

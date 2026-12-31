@@ -1,0 +1,47 @@
+name: Godot checks
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  headless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch and verify Godot 4.8
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 -o editor.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          echo '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  editor.zip' | sha512sum -c -
+          unzip -q editor.zip
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          chmod +x godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Import, simulation, haptic routing and game smoke test
+        run: |
+          set -euo pipefail
+          godot --version | grep -F '4.8.stable.official.6b1d9928d'
+          check() {
+            local log="$RUNNER_TEMP/$1.log"
+            shift
+            timeout 240s godot --headless --path . "$@" 2>&1 | tee "$log"
+            if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "$log"; then
+              echo "::error::Godot logged an error in $log"
+              return 1
+            fi
+          }
+          check import --import
+          check sim --script res://tests/sim_test.gd
+          check motion --script res://tests/sim_motion.gd
+          check audio --script res://tests/sim_foley.gd
+          check feedback --script res://tests/haptics_test.gd
+          check game --script res://tests/smoke.gd

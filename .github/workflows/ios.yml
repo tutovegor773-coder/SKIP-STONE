@@ -4,13 +4,23 @@ on:
     branches: [main, 'codex/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      host:
+        description: Xcode host (the device target is always arm64)
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-26
+          - macos-15
+          - macos-15-intel
 
 permissions:
   contents: read
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: ${{ inputs.host || 'macos-26-intel' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -21,7 +31,7 @@ jobs:
           python-version: '3.12'
       - name: Install build tools
         run: |
-          test "$(uname -m)" = arm64
+          uname -m
           # Pick a 26.x SDK even on images where Xcode 16 is the default.
           DEVELOPER_DIR="$(python3 - <<'PY'
           import pathlib, re
@@ -39,13 +49,19 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           python3 -m pip install 'scons==4.9.1'
-      - name: Fetch the arm64 editor and iOS export template
+      - name: Fetch the host editor and iOS export template
         working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
           base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
-          curl -fL --retry 4 -o editor.zip "$base/Godot_v4.8-stable_macos.arm64.zip"
-          echo '3df1db4f3b3ecfaf9d759166e3129881a3cf88e3c2ad9190cbd6d7831c42826aa13aa468e71d83c27368c6fabd0f5689b6902ce3ce350e60a04ac081ae8991b5  editor.zip' | shasum -a 512 -c -
+          arch="$(uname -m)"
+          case "$arch" in
+            arm64) expected="3df1db4f3b3ecfaf9d759166e3129881a3cf88e3c2ad9190cbd6d7831c42826aa13aa468e71d83c27368c6fabd0f5689b6902ce3ce350e60a04ac081ae8991b5" ;;
+            x86_64) expected="17bfb243272f764d2b29e3748f102ea9a4115b8f2dd40d88b951415b996d158b70dd79f9df3236bab06084ae06123e5374b098a4f84e6b070904f17c9e9eb5f8" ;;
+            *) echo "Unsupported macOS host $arch" >&2; exit 1 ;;
+          esac
+          curl -fL --retry 4 -o editor.zip "$base/Godot_v4.8-stable_macos.$arch.zip"
+          echo "$expected  editor.zip" | shasum -a 512 -c -
           ditto -x -k editor.zip "$RUNNER_TEMP/editor"
           editor=$(find "$RUNNER_TEMP/editor" -type f -path '*/Contents/MacOS/Godot' -print)
           test -x "$editor"

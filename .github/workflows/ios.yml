@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: ${{ inputs.host || 'macos-15-intel' }}
+    runs-on: ${{ inputs.host || 'macos-26-intel' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -49,6 +49,8 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           python3 -m pip install 'scons==4.9.1'
+      - name: Compile Core Haptics for release and debug templates
+        run: bash tools/ios_compile.sh
       - name: Fetch the host editor and iOS export template
         working-directory: ${{ runner.temp }}
         run: |
@@ -72,8 +74,6 @@ jobs:
           mkdir -p "$templates"
           unzip -qj templates.tpz templates/ios.zip -d "$templates"
           test -s "$templates/ios.zip"
-      - name: Compile Core Haptics for release and debug templates
-        run: bash tools/ios_compile.sh
       - name: Export to Xcode, compile and inspect unsigned app
         id: build
         run: bash tools/ios_build.sh

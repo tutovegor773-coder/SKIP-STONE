@@ -57,7 +57,7 @@ bash tools/ios_build.sh
 При push в `main` или `codex/**` и при pull request запускаются два независимых процесса. Ручной запуск доступен после появления workflow в основной ветке.
 
 - **Godot checks** на Ubuntu проверяет импорт, физику, тактильные сигналы и игровой сценарий. Процесс останавливается также при сообщениях Godot об ошибках.
-- **iOS device build** использует [стандартный runner macos-15-intel](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) с [установленным Xcode 26](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md). При ручном запуске параметр host позволяет также выбрать macos-26, macos-15 или macos-26-intel. Редактор выбирается по процессору Mac. Плагин и приложение всегда компилируются для iPhone и iPad на arm64. Версия Xcode и SDK печатаются в лог. Процесс проверяет SHA-512 загрузок, компилирует плагин, экспортирует проект, собирает и проверяет неподписанное приложение. Артефакт `SkipStone-iOS-unsigned-<номер>` хранится 14 дней.
+- **iOS device build** использует [стандартный runner macos-26-intel](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) с [установленным Xcode 26](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md). При ручном запуске по умолчанию выбран macos-15-intel. Параметр host позволяет также выбрать macos-26, macos-15 или macos-26-intel. Редактор выбирается по процессору Mac. Плагин и приложение всегда компилируются для iPhone и iPad на arm64. Версия Xcode и SDK печатаются в лог. Процесс проверяет SHA-512 загрузок, компилирует плагин, экспортирует проект, собирает и проверяет неподписанное приложение. Артефакт `SkipStone-iOS-unsigned-<номер>` хранится 14 дней.
 
 Оба процесса обходятся без пользовательских GitHub Secrets. Публикация и подпись автоматически не выполняются. Для будущего отдельного защищённого задания подписи подготовьте секреты окружения GitHub. Имена в таблице предложены для такого задания.
 
@@ -69,3 +69,15 @@ bash tools/ios_build.sh
 | `KEYCHAIN_PASSWORD` | Случайный пароль временной связки ключей runner |
 
 Team ID и Bundle ID могут быть переменными окружения. Для автоматической загрузки через App Store Connect API дополнительно нужны Key ID, Issuer ID и приватный ключ .p8. Держите их в отдельном защищённом окружении. Не передавайте ключи сборкам из pull request. См. [инструкцию GitHub по сертификатам Apple](https://docs.github.com/en/actions/use-cases-and-examples/deploying/installing-an-apple-certificate-on-macos-runners-for-xcode-development).
+
+## Локальный экспорт подписанной IPA для зарегистрированных устройств
+
+Сценарий `tools/ios_sign_local.sh` предназначен для владельца платной команды Apple Developer на доверенном Mac с Xcode 26. Для одиночной проверки с обычным Apple Account используйте запуск из Xcode по инструкции выше. Перед экспортом Ad Hoc зарегистрируйте iPhone в команде, подтвердите доступ к сертификатам и профилям в Xcode и проверьте уникальность Bundle ID.
+
+```bash
+export APPLE_TEAM_ID="ВАШ_TEAM_ID"
+export APPLE_BUNDLE_ID="ВАШ_BUNDLE_ID"
+bash tools/ios_sign_local.sh "/путь/к/папке/со/SkipStone.xcodeproj"
+```
+
+Сценарий даёт Xcode разрешение на автоматическое обновление профилей в Apple Developer, архивирует проект и экспортирует локальную IPA методом release-testing. Затем проверяет наличие профиля и корректность подписи приложения. Для установки используйте Xcode Devices and Simulators либо Apple Configurator на зарегистрированном устройстве. Публикация в App Store Connect и отправка ключей в GitHub не выполняются. Без учётной записи, сертификатов и тестового iPhone сценарий подписи не проверен.

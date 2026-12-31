@@ -28,8 +28,9 @@ public final class Feedback: NSObject {
 
     private func shutDown() {
         players.removeAll()
-        engine?.stoppedHandler = nil
-        engine?.resetHandler = nil
+        // The iOS 26 SDK exposes both callbacks as non-optional closures.
+        engine?.stoppedHandler = { _ in }
+        engine?.resetHandler = {}
         engine?.stop(completionHandler: nil)
         engine = nil
         started = false

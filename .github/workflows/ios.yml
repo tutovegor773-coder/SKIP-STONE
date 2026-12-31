@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -22,6 +22,20 @@ jobs:
       - name: Install build tools
         run: |
           test "$(uname -m)" = arm64
+          # Pick a 26.x SDK even on images where Xcode 16 is the default.
+          DEVELOPER_DIR="$(python3 - <<'PY'
+          import pathlib, re
+          choices = []
+          for app in pathlib.Path('/Applications').glob('Xcode_26*.app'):
+              if re.fullmatch(r'Xcode_26(?:[.][0-9]+)*[.]app',app.name):
+                  choices.append((tuple(map(int,app.stem[6:].split('.'))),app))
+          if not choices:
+              raise SystemExit('No stable Xcode 26.x on this runner')
+          print(max(choices)[1] / 'Contents' / 'Developer')
+          PY
+          )"
+          export DEVELOPER_DIR
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           python3 -m pip install 'scons==4.9.1'

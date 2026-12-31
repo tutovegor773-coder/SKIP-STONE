@@ -35,7 +35,7 @@ for variant in debug release; do
     scons -j3 platform=ios arch=arm64 target="template_$variant" accesskit=no skip_bridge
     lib="SkipHaptics.$variant.a"
     xcrun --sdk iphoneos libtool -static -o "$lib" "$(cat skip_object_path)" Feedback.o
-    xcrun lipo -verify_arch arm64 "$lib"
+    xcrun lipo "$lib" -verify_arch arm64
     xcrun nm -U "$lib" > symbols.txt
     grep -q initialize_skip_haptics symbols.txt
     grep -q SSFeedback symbols.txt

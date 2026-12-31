@@ -23,12 +23,15 @@ test -x "$app/SkipStone"
 cmp "$dest/SkipStone.pck" "$app/SkipStone.pck"
 plutil -lint "$app/Info.plist"
 plutil -lint "$app/PrivacyInfo.xcprivacy"
-xcrun lipo -verify_arch arm64 "$app/SkipStone"
+xcrun lipo "$app/SkipStone" -verify_arch arm64
 xcrun otool -L "$app/SkipStone" > "$dest/linked-libraries.txt"
 grep -F 'CoreHaptics.framework' "$dest/linked-libraries.txt"
-ditto -c -k --keepParent "$app" "$dest/SkipStone-unsigned.zip"
-unzip -tq "$dest/SkipStone-unsigned.zip"
-printf 'Unsigned device build in %s\n' "$dest"
+mkdir "$dest/Payload"
+ditto --noextattr --norsrc "$app" "$dest/Payload/SkipStone.app"
+(cd "$dest" && /usr/bin/zip -qry SkipStone.ipa Payload)
+python3 tools/ios_check_ipa.py "$dest/SkipStone.ipa" "$dest/SkipStone.pck"
+shasum -a 256 "$dest/SkipStone.ipa"
+printf 'IPA for local signing in %s\n' "$dest"
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "directory=$dest" >> "$GITHUB_OUTPUT"
 fi

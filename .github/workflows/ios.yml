@@ -77,13 +77,15 @@ jobs:
       - name: Export to Xcode, compile and inspect unsigned app
         id: build
         run: bash tools/ios_build.sh
-      - name: Upload unsigned arm64 application
+      - name: Upload SkipStone.ipa for local signing in Sideloadly
+        id: ipa
         uses: actions/upload-artifact@v7
         with:
-          name: SkipStone-iOS-unsigned-${{ github.run_number }}
-          path: |
-            ${{ steps.build.outputs.directory }}/SkipStone-unsigned.zip
-            ${{ steps.build.outputs.directory }}/linked-libraries.txt
+          path: ${{ steps.build.outputs.directory }}/SkipStone.ipa
+          archive: false
           if-no-files-found: error
-          compression-level: 0
           retention-days: 14
+      - name: Link the unsigned IPA in the run summary
+        run: |
+          echo '[Download SkipStone.ipa](${{ steps.ipa.outputs.artifact-url }}) — sign locally with Sideloadly.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'SHA-256 `${{ steps.ipa.outputs.artifact-digest }}`' >> "$GITHUB_STEP_SUMMARY"

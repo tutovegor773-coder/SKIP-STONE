@@ -26,10 +26,18 @@ var press_id := -100
 var appear := 0.0
 var tick := 0.0
 var boxes := {}
+var frost := ColorRect.new()
+var frost_mat := ShaderMaterial.new()
 var vignette := GradientTexture2D.new()
 
 func setup(controller) -> void:
 	game = controller
+	frost_mat.shader = preload("res://shaders/ui_frost.gdshader")
+	frost.material = frost_mat
+	frost.show_behind_parent = true
+	frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frost.hide()
+	add_child(frost)
 	p = game.profile
 	sim = game.sim
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -65,6 +73,13 @@ func layout() -> void:
 func point(screen: Vector2) -> Vector2:
 	return (screen - Vector2((size.x - W * zoom)*0.5,margin)) / zoom
 
+func backdrop(rect:Rect2,rad:float) -> void:
+	if game.quality<2: return
+	frost.visible = true
+	frost.position = rect.position * zoom + Vector2((size.x - W * zoom)*0.5,margin)
+	frost.size = rect.size * zoom
+	frost_mat.set_shader_parameter("bounds",Vector3(frost.size.x,frost.size.y,rad*zoom))
+
 func hit(pos: Vector2) -> String:
 	for id in zones:
 		if zones[id].has_point(pos): return id
@@ -96,15 +111,16 @@ func style(bg: Color, edge: Color, rad: int, width: int, glow: int) -> StyleBoxF
 	return box
 
 func glass(rect: Rect2, active:=false, rad:=26, down:=false) -> void:
-	var bg := Color("0a1a30db")
-	if active: bg = Color("133f6fe8")
+	var bg := Color("061626ae")
+	if active: bg = Color("1271aecc")
 	if down: bg = Color("256596ef")
-	var rim := Color("a6c4df99") if not active else Color("def8ff")
-	draw_style_box(style(bg,rim,rad,2 if active else 1,13 if active else 6),rect)
+	var rim := Color("cde9ff73") if not active else Color("def8ff")
+	draw_style_box(style(bg,rim,rad,2 if active else 1,10 if active else 4),rect)
 	var inner := rect.grow(-2.2)
 	draw_style_box(style(Color.TRANSPARENT,Color("49bcff85") if active else Color("ecfaff15"),rad-2,1,0),inner)
 	var a := inner.position + Vector2(rad,0)
-	draw_line(a,a+Vector2(inner.size.x-2*rad,0),Color(1,1,1,0.22),1,true)
+	draw_line(a,a+Vector2(inner.size.x-2*rad,0),Color(1,1,1,0.24),1,true)
+	draw_arc(a+Vector2(0,rad-2),rad-2,PI*1.14,PI*1.49,14,Color("d9f6ff72"),1.15,true)
 
 func txt(s: String, x: float,y: float,sz:=21,col:=Color.WHITE,weight:=false,limit:=420.0,align:=0) -> void:
 	var f: Font = bold if weight else font
@@ -144,6 +160,17 @@ func icon(id: String, at: Vector2, scale_icon:=1.0,col:=ICE) -> void:
 		"right": paths = [[-4,-10,6,0,-4,10]]
 		"check": paths = [[-10,-1,-3,7,11,-8]]
 		"crown": paths = [[-13,-8,-8,3,8,3,13,-8,5,-2,0,-12,-5,-2,-13,-8],[-8,8,8,8]]
+		"grid":
+			for i in 4:
+				draw_style_box(style(col,col,2,0,0),Rect2(at+Vector2(-11+13*(i%2),-11+13*floori(i/2.0)),Vector2(9,9)))
+		"star","filled":
+			var star := PackedVector2Array()
+			for i in 11: star.append(at+Vector2.from_angle(PI*0.2*i-PI/2)*(14.0 if i%2==0 else 6.7))
+			if id=="filled": draw_colored_polygon(star,GOLD)
+			draw_polyline(star,GOLD if id=="filled" else ICE,2.1,true)
+		"plus": paths = [[-9,0,9,0],[0,-9,0,9]]
+		"minus": paths = [[-9,0,9,0]]
+		"wave": paths = [[-15,4,-11,0,-6,0,-2,4,3,4,8,0,12,0,15,3],[-13,-5,-9,-9,-4,-9,1,-5,6,-5,11,-9]]
 		"coin":
 			draw_circle(at,10*scale_icon,Color("c17b2c"))
 			draw_circle(at,9*scale_icon,GOLD,false,2*scale_icon,true)
@@ -158,7 +185,8 @@ func btn(id: String, label: String,y: float,focus:=false,symbol:="",w:=360.0,hig
 	var box := Rect2(x-w/2,y-high/2,w,high)
 	zones[id] = box
 	var down := pressed == id
-	glass(box.grow(-2 if down else 0),focus,int(high/2),down)
+	var stretch := 3.8*sin(appear*PI*2.35)*pow(1.0-appear,1.5)
+	glass(box.grow(-3 if down else stretch),focus,int(high/2),down)
 	if symbol != "": icon(symbol, Vector2(x-w/2+49,y),1.08)
 	txt(label,x+(10 if symbol else 0),y,25 if focus else 21,Color.WHITE,true,w-(110 if symbol else 40))
 

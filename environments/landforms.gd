@@ -49,7 +49,10 @@ func build(upward:=false, radial:=false) -> ArrayMesh:
 		normals[b] += n
 		normals[c] += n
 	for i in normals.size():
-		normals[i] = normals[i].normalized()
+		if normals[i].length_squared()<.00000000001:
+			normals[i] = vertices[i].normalized() if radial else Vector3.UP
+		else:
+			normals[i] = normals[i].normalized()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -151,12 +154,15 @@ func forest() -> Array[Transform3D]:
 			transforms.append(Transform3D(basis,p))
 	return transforms
 
-func boulder(faceted:bool, seed_offset:float, distant:=false) -> ArrayMesh:
+func boulder(faceted:bool, seed_offset:float, distant:=false, pebble:=false) -> ArrayMesh:
 	var stacks := 8 if faceted else 13
 	var segments := 13 if faceted else 21
 	if distant:
 		stacks = 5+quality
 		segments = 7+quality*2
+	if pebble:
+		stacks = 3+roundi(quality*.67)
+		segments = 5+quality
 	for i in stacks+1:
 		var angle := float(i)/stacks*PI
 		for j in segments+1:
@@ -170,7 +176,13 @@ func boulder(faceted:bool, seed_offset:float, distant:=false) -> ArrayMesh:
 				v.y = maxf(v.y,-.35+v.x*.15)
 			point(v)
 			if i<stacks and j<segments:
-				face(i*(segments+1)+j,segments+1)
+				var k := i*(segments+1)+j
+				# The rings collapse to a point at either pole. Omit the
+				# degenerate triangle there to avoid zero-area normals.
+				if i>0:
+					indices.append_array(PackedInt32Array([k,k+segments+1,k+1]))
+				if i+1<stacks:
+					indices.append_array(PackedInt32Array([k+1,k+segments+1,k+segments+2]))
 	return build(false,true)
 
 func rocks(variant:int) -> Array[Transform3D]:
@@ -178,11 +190,11 @@ func rocks(variant:int) -> Array[Transform3D]:
 	for side in [-1.,1.]:
 		for j in 24+quality*11:
 			var size := rng.randf_range(.055,.41)
-			var x := rng.randf_range(.52,3.)
+			var x := rng.randf_range(.4,2.7)
 			var z := 1.12-.41*x+rng.randf_range(-.64,.71)
 			var p := Vector3(side*x,-.04,z)
 			if j==0:
-				p = Vector3(side*(.76+variant*.14),.025,.78-variant*.22)
+				p = Vector3(side*(.65+variant*.22),.009,.35-variant*.23)
 				size = .36+variant*.07
 			var b := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(size,size*rng.randf_range(.54,1.34),size*rng.randf_range(.7,1.24)))
 			transforms.append(Transform3D(b,p))
@@ -270,10 +282,90 @@ func crown() -> ArrayMesh:
 		var a := TAU*i/n
 		var dir := Vector3(cos(a),0.,sin(a))
 		var h := .08+.47*pow(rng.randf(),3.)
-		point(dir*.75-Vector3.UP*.02,Vector2.ZERO)
-		point(dir*.95+Vector3.UP*.086,Vector2(.5,.52))
-		point(dir*(1.+h)+Vector3.UP*h,Vector2.ONE)
+		point(dir*.65-Vector3.UP*.035,Vector2(a,0.))
+		point(dir*.91+Vector3.UP*.067,Vector2(a,.52))
+		point(dir*(1.+h*.69)+Vector3.UP*h,Vector2(a,1.))
 		if i<n:
 			face(i*3,3)
 			face(i*3+1,3)
 	return build(true)
+
+# The launch shingle slopes into a narrow weedy shelf. This is separate from
+# the far banks so neither geometry nor shadows are submitted after takeoff.
+func _floor_level(x:float,z:float) -> float:
+	return -.27+z*.17+.042*absf(x)-.038*maxf(-z,0.)*maxf(-z,0.)+noise.get_noise_2d(x*42.,z*42.)*.078
+
+func lakebed() -> ArrayMesh:
+	const WIDTH := 64
+	const DEPTH := 48
+	for row in DEPTH+1:
+		var t := float(row)/DEPTH
+		var z := 2.-t*4.-t*t*10.
+		for column in WIDTH+1:
+			var u := float(column)/WIDTH * 2.-1.
+			var x := u*(3.+t*7.)
+			point(Vector3(x,_floor_level(x,z),z))
+			if column<WIDTH and row<DEPTH:
+				face(row*(WIDTH+1)+column,WIDTH+1)
+	return build(true)
+
+func shingle() -> Array[Transform3D]:
+	var transforms: Array[Transform3D] = []
+	for n in 194+quality*123:
+		var s := .012+.092*pow(rng.randf(),2.5)
+		var x := rng.randf_range(-1.65,1.65)
+		var z := rng.randf_range(-2.77,.84)
+		var pos := Vector3(x,_floor_level(x,z)+s*.06,z)
+		var b := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(s,s*rng.randf_range(.41,.96),s*rng.randf_range(.6,1.47)))
+		transforms.append(Transform3D(b,pos))
+	return transforms
+
+func waterweed() -> ArrayMesh:
+	for j in 35:
+		var base := Vector3(rng.randf_range(-1.35,1.35),0.,rng.randf_range(-2.35,.17))
+		for k in 6:
+			var p := base+Vector3(rng.randf_range(-.07,.07),0.,rng.randf_range(-.1,.1))
+			p.y = _floor_level(p.x,p.z)-.04
+			var h := minf(-p.y-.055,rng.randf_range(.13,.41))
+			var angle := rng.randf()*TAU
+			var direction := Vector3(cos(angle),0,sin(angle))
+			var axis := direction.cross(Vector3.UP)*rng.randf_range(.007,.019)
+			var color := Color(.62,rng.randf_range(.48,1.),.24)
+			var start := vertices.size()
+			for segment in 6:
+				var u := segment*.2
+				var center := p+direction*h*u*u*.47+Vector3(-.25*h*u,h*u,.27*h*u*u)
+				var width := axis*sqrt(maxf(.0001,1.-u))
+				point(center+width,Vector2(.0,u),color)
+				point(center-width,Vector2(1.,u),color)
+				if segment<5: face(start+segment*2,2)
+	return build(true)
+
+# Tapered, articulated gulls. UV is the wing span and a phase offset.
+func gull() -> ArrayMesh:
+	for side in [-1.,1.]:
+		var start := vertices.size()
+		for q in 7:
+			var t := q/6.
+			var w := .117*pow(1.-t,.63)
+			var p := Vector3(t*side*.77,.15*sin(t*PI),.13*t*t)
+			point(p+Vector3(0.,-.02,-w),Vector2(t,0.))
+			point(p+Vector3(0.,.015,w),Vector2(t,1.))
+			if q<6: face(start+2*q,2)
+	var b := vertices.size()
+	for j in 5:
+		var f := j*.25
+		var p := Vector3(.0,-.015,.62*f-.31)
+		var w := .072*sin(f*PI)+.028
+		point(p+Vector3(w,0,0))
+		point(p-Vector3(w,0,0))
+		if j<4: face(b+2*j,2)
+	return build()
+
+func flock() -> Array[Transform3D]:
+	var poses:Array[Transform3D] = []
+	for j in 5:
+		var lane := j if j%2==0 else -j
+		var p := Vector3(-absf(lane)*2.1,rng.randf_range(-.9,1.2),lane*2.7)
+		poses.append(Transform3D(Basis(Vector3.UP,-PI*.5).scaled(Vector3.ONE*rng.randf_range(.79,1.31)),p))
+	return poses

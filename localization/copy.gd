@@ -61,27 +61,52 @@ const TEXT := {
 	"shore": ["Вернуться на берег","Return to shore"],
 	"relax": ["На берегу","By the water"],
 	"m": ["м","m"],
-	"g": ["г","g"]
+	"g": ["г","g"],
+	"cm": ["см","cm"], "density": ["г/см³","g/cm³"],
+	"kmh": ["км/ч","km/h"], "seconds": ["с","s"],
+	"skip": ["Пропустить","Skip"], "tour": ["Пролёт","Flyover"],
+	"index": ["Все камни","All stones"], "compare": ["Сравнить","Compare"],
+	"pinned": ["Сравнение","Compare to"], "flatness": ["Плоскость","Flatness"],
+	"glide": ["Скольжение","Glide"], "water_drag": ["Сопр. воды","Water drag"],
+	"rarity": ["Редкость","Rarity"], "favorites": ["Избранные","Favourites"],
+	"empty_favorites": ["Отметь камень звёздочкой","Tap a star to add a favourite"],
+	"added": ["В коллекции","Collected"], "replay": ["Повтор","Replay"],
+	"save_failed": ["Не удалось сохранить изменения","Could not save changes"],
+	"surf_haptic": ["Отклик на воде","Surf haptics"],
+	"hold": ["Зажми, когда круги совпадут","Hold when the rings meet"],
+	"jump": ["Отпусти, чтобы подскочить","Release to jump"],
+	"surf_count": ["Скольжений","Glides"], "surf_duration": ["Время на воде","Time on water"],
+	"max_speed": ["Макс. скорость","Top speed"], "best_count": ["За один бросок","Most in one throw"],
+	"surf_distance": ["По поверхности","Glide distance"],
+	"beta": ["Каменный сёрфинг","Stone surfing"],
+	"rotation": ["Вращай пальцем  ·  Сведи два пальца для масштаба","Drag to rotate  ·  Pinch to zoom"],
+	"all": ["По номеру","Number"]
 }
 const LOCATIONS := [
 	["Озеро на закате","Sunset Lake"],["Лесная река","Forest River"],
-	["Тропическое море","Tropical Sea"],["Снежные вершины","Snow Peaks"],["Арктика","Arctic Coast"]
+	["Тропическое море","Tropical Sea"],["Снежные вершины","Snow Peaks"],["Арктика","Arctic Coast"],["Заброшенное озеро","Abandoned Lake"]
 ]
 const MODES := [
 	["Классика","Classic"],["Бесконечный","Endless"],["Антистресс","Relax"],
-	["Испытания","Challenges"],["Задания дня","Daily goals"]
+	["Испытания","Challenges"],["Задания дня","Daily goals"],["Stone Surf   BETA","Stone Surf   BETA"]
 ]
 const DETAILS := [
 	["Побей рекорд дальности","Set a new distance record"],
 	["Копи очки и комбо за серию бросков","Build a combo across throws"],
 	["Свободные броски с автоотскоком","Free throws with automatic skips"],
 	["Выполняй цели и получай монеты","Complete goals and earn coins"],
-	["Новые цели каждый день","A new set of goals every day"]
+	["Новые цели каждый день","A new set of goals every day"],
+	["Каменный сёрфинг  ·  Зажми при касании","Hold on contact to skim the water"]
 ]
 const RARITY := [
 	["Обычный","Common"],["Необычный","Uncommon"],["Редкий","Rare"],
 	["Эпический","Epic"],["Легендарный","Legendary"]
 ]
 const QUALITY := [
-	["Авто","Auto"],["Эконом","Low"],["Средняя","Medium"],["Высокая","High"]
+	["Авто","Auto"],["Низкая","Low"],["Средняя","Medium"],["Высокая","High"],["Ультра","Ultra"]
 ]
+const WEATHER := [
+	["Туманное утро","Misty morning"],["Солнечный день","Sunny day"],
+	["Золотой закат","Golden hour"],["Пасмурно","Overcast"],["Синие сумерки","Blue hour"]
+]
+const FEEL := [["Выкл.","Off"],["Слабая","Light"],["Средняя","Medium"],["Сильная","Strong"]]

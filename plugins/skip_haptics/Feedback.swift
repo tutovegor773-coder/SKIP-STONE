@@ -10,6 +10,10 @@ public final class Feedback: NSObject {
     private let supported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
     private var engine: CHHapticEngine?
     private var players: [CHHapticPatternPlayer] = []
+    private let surfPeak: Float = 0.28
+    private var surfPlayer: CHHapticAdvancedPatternPlayer?
+    private var surfLevel: Float = 0
+    private var surfSequence: UInt = 0
     private var active = false
     private var started = false
 
@@ -27,6 +31,7 @@ public final class Feedback: NSObject {
     }
 
     private func shutDown() {
+        endSurf()
         players.removeAll()
         // The iOS 26 SDK exposes both callbacks as non-optional closures.
         engine?.stoppedHandler = { _ in }
@@ -45,6 +50,7 @@ public final class Feedback: NSObject {
                 self?.queue.async { [weak self, weak device] in
                     guard let self, let device, self.engine === device else { return }
                     self.started = false
+                    self.surfPlayer = nil
                     self.players.removeAll()
                 }
             }
@@ -53,6 +59,7 @@ public final class Feedback: NSObject {
                     guard let self, let device, self.engine === device else { return }
                     let restart = self.active && self.started
                     self.started = false
+                    self.surfPlayer = nil
                     self.players.removeAll()
                     if restart { _ = try? self.prepare() }
                 }
@@ -68,6 +75,85 @@ public final class Feedback: NSObject {
     }
 
     private enum FeedbackError: Error { case unavailable }
+
+    // The control curve scales the event's fixed amplitude. Keep the hardware
+    // ceiling on the event itself, independent of slider values and timing.
+    private func surfCurve(from: Float, to: Float) -> CHHapticParameterCurve {
+        CHHapticParameterCurve(
+            parameterID: .hapticIntensityControl,
+            controlPoints: [
+                .init(relativeTime: 0, value: from / surfPeak),
+                .init(relativeTime: 0.030, value: to / surfPeak)
+            ],
+            relativeTime: 0
+        )
+    }
+
+    @objc(updateSurf:)
+    public func updateSurf(_ intensity: Float) {
+        guard supported else { return }
+        guard intensity.isFinite, intensity > 0 else {
+            stopSurf()
+            return
+        }
+        let created = DispatchTime.now()
+        queue.async {
+            guard self.active, DispatchTime.now() < created + .milliseconds(90) else { return }
+            do {
+                let target = min(self.surfPeak, intensity)
+                if let player = self.surfPlayer {
+                    let change = self.surfCurve(from: self.surfLevel, to: target)
+                    try player.scheduleParameterCurve(change, atTime: CHHapticTimeImmediate)
+                } else {
+                    let device = try self.prepare()
+                    guard DispatchTime.now() < created + .milliseconds(90) else { return }
+                    // One finite, non-looping event per glide. The game releases
+                    // at four seconds or earlier. No transient fallback here.
+                    let event = CHHapticEvent(
+                        eventType: .hapticContinuous,
+                        parameters: [
+                            CHHapticEventParameter(parameterID: .hapticIntensity, value: self.surfPeak),
+                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.09)
+                        ],
+                        relativeTime: 0,
+                        duration: 4.2
+                    )
+                    let onset = self.surfCurve(from: 0, to: target)
+                    let pattern = try CHHapticPattern(events: [event], parameterCurves: [onset])
+                    let player = try device.makeAdvancedPlayer(with: pattern)
+                    try player.start(atTime: CHHapticTimeImmediate)
+                    self.surfPlayer = player
+                }
+                self.surfLevel = target
+                // Silence a stalled scene even if the last finger-up is lost.
+                self.surfSequence &+= 1
+                let sequence = self.surfSequence
+                self.queue.asyncAfter(deadline: created + .milliseconds(250)) { [weak self] in
+                    guard let self, self.surfSequence == sequence else { return }
+                    self.endSurf()
+                }
+            } catch {
+                self.endSurf()
+            }
+        }
+    }
+
+    @objc(stopSurf)
+    public func stopSurf() {
+        queue.async { self.endSurf() }
+    }
+
+    private func endSurf() {
+        surfSequence &+= 1
+        surfLevel = 0
+        guard let player = surfPlayer else { return }
+        surfPlayer = nil
+        do {
+            try player.stop(atTime: CHHapticTimeImmediate)
+        } catch {
+            try? player.cancel()
+        }
+    }
 
     @objc(pulse:sharpness:duration:count:)
     public func pulse(_ level: Float, sharpness: Float, duration: Double, count: Int) -> Bool {

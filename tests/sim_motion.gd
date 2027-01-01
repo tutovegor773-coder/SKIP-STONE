@@ -11,6 +11,12 @@ var models := 0
 var events := [0, 0, 0]
 
 func _initialize() -> void:
+	if "--geometry" in OS.get_cmdline_user_args():
+		for stone in CATALOG.TABLE.size():
+			_check_model(stone)
+		print("GEOMETRY models=", models, " failures=", failures)
+		quit(1 if failures else 0)
+		return
 	var sim := FLIGHT.new()
 	sim.bounced.connect(func(_p:Vector3, _perfect:bool, _assisted:bool): events[0] += 1)
 	sim.sunk.connect(func(_p:Vector3): events[1] += 1)
@@ -19,8 +25,8 @@ func _initialize() -> void:
 	rng.seed = 472918
 	for stone in CATALOG.TABLE.size():
 		_check_model(stone)
-		for location in 5:
-			for mode in 5:
+		for location in FLIGHT.T.wave_height.size():
+			for mode in FLIGHT.SURF + 1:
 				for tap_style in 5:
 					var direction := rng.randf_range(-1.0, 1.0)
 					var power := rng.randf()

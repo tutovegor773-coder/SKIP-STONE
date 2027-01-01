@@ -14,6 +14,8 @@ protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("set_active", "active"), &SkipHaptics::set_active);
         ClassDB::bind_method(D_METHOD("pulse", "gain", "sharpness", "width", "count"), &SkipHaptics::pulse);
+        ClassDB::bind_method(D_METHOD("surf_update", "intensity"), &SkipHaptics::surf_update);
+        ClassDB::bind_method(D_METHOD("surf_stop"), &SkipHaptics::surf_stop);
     }
 
 public:
@@ -23,6 +25,14 @@ public:
 
     bool pulse(double gain, double sharpness, double width, int count) {
         return [feedback pulse:float(gain) sharpness:float(sharpness) duration:width count:count];
+    }
+
+    void surf_update(double intensity) {
+        [feedback updateSurf:float(intensity)];
+    }
+
+    void surf_stop() {
+        [feedback stopSurf];
     }
 };
 

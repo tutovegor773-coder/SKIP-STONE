@@ -9,6 +9,10 @@ uniform float bands;
 uniform float phase;
 uniform float rough;
 uniform float glow;
+uniform bool iridescent;
+uniform bool agate;
+uniform bool metal;
+instance uniform float reveal = -1.0;
 varying vec3 rest_position;
 
 void vertex() {
@@ -36,6 +40,10 @@ void fragment() {
 	float mica = mix(0.5, noise_at(rock * 332.0), detail_fade);
 	float phase_shift = 2.7 * strata + turbulence + 0.26 * grains + 0.095 * dust;
 	float lines = sin((rock.y + rock.z * 0.31) * 6.28 * bands + phase_shift);
+	if (agate) {
+		float radial = length(rest_position.xz + vec2(0.12, -0.07)) + 0.08 * turbulence;
+		lines = sin(6.283 * bands * radial * 1.5 + phase_shift);
+	}
 	float flakes = smoothstep(0.74, 0.89, (mica + dust) * 0.5);
 	float ridge = 1.0 - smoothstep(0.015, 0.13 + fwidth(lines), abs(lines));
 	float veins = ridge * smoothstep(0.19, 0.69, turbulence);
@@ -57,6 +65,12 @@ void fragment() {
 	ALBEDO = albedo;
 	SPECULAR = 0.43 + 0.12 * (1.0 - rough);
 	ROUGHNESS = clamp(rough + (dust - 0.5) * 0.22 - 0.15 * veins, 0.08, 0.89);
-	METALLIC = 0.05 + flakes * 0.31;
+	METALLIC = metal ? 0.88 : 0.05 + flakes * 0.31;
 	EMISSION = vein_color * glow * (veins + rim * 0.75 + flakes) * (0.82 + 0.18 * sin(TIME * 1.35 + phase));
+	if (iridescent) {
+		vec3 spectral = 0.5 + 0.5*cos(vec3(0,2,4) + 13.0*strata + 11.0*rim + 5.0*turbulence);
+		EMISSION += spectral * smoothstep(0.54,0.72,grains) * (0.32 + rim);
+	}
+	if (metal) EMISSION += grain_color * (0.12 + 0.38 * rim);
+	EMISSION += vec3(1.2,1.52,1.88)*(1.0-smoothstep(0.0,0.12,abs(rest_position.x+rest_position.z*0.26-reveal)));
 }

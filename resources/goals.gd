@@ -13,6 +13,14 @@ const MILESTONES := [
 	["total_distance", 3000, 55, "Путешествие · метры", "Journey · meters"],
 	["throws", 50, 60, "Завсегдатай · броски", "Regular · casts"],
 	["best_score", 2000, 75, "На вершине · очки", "Summit · points"],
+	["surf_count", 1, 15, "Первое скольжение", "First glide"],
+	["perfect_contact", 1, 15, "Идеальное касание", "Perfect contact"],
+	["best_count", 3, 35, "Три скольжения за бросок", "Three glides in one cast"],
+	["best_count", 5, 65, "Пять скольжений за бросок", "Five glides in one cast"],
+	["diamonds", 1, 45, "Первый алмаз", "First diamond"],
+	["minerals", 50, 180, "Все минералы", "All minerals"],
+	["visited_lake", 1, 12, "Заброшенное озеро", "Abandoned Lake"],
+	["distance_record", 1, 10, "Личный рекорд", "Personal best"],
 ]
 const TRIALS := [
 	["skips", 5, 15, "Пять отскоков", "Five skips"],

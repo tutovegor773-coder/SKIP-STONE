@@ -42,11 +42,18 @@ def validate_pack(path):
     for i in range(5):
         required.update({f"assets/world/coast{i}.res", f"assets/world/ridge{i}.res",
                          f"audio/nature/{i}.wav.import"})
+    required.update({"scripts/replay.gdc", "audio/nature/5.wav.import", "audio/skim.wav.import",
+                     "audio/air.wav.import", "assets/abandoned/g472.png.import",
+                     "environments/abandoned.gdc"})
+    required.update(f"assets/abandoned/{name}.res"
+                    for name in ("canopy", "east", "mill", "orchard", "silos", "west", "wharf"))
+    required.update({"assets/abandoned/branches.png.import", "assets/abandoned/concrete.png.import",
+                     "assets/world/capillary.res", "assets/world/mineral_surface.res"})
     missing = sorted(required - entries)
     require(not missing, f"Run Godot --import and re-export. Missing resources: {missing}")
     require(not any(p.startswith(("tests/", "tools/", "builds/")) for p in entries),
             "Development files included in PCK")
-    print(f"Verified {count} PCK entries, including all five environments.")
+    print(f"Verified {count} PCK entries, including all six environments.")
 
 
 def validate_project(root, native):
